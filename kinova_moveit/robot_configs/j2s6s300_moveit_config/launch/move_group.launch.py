@@ -1,0 +1,20 @@
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from moveit_configs_utils import MoveItConfigsBuilder
+from moveit_configs_utils.launches import generate_move_group_launch
+
+
+def generate_launch_description():
+    description_pkg = get_package_share_directory("kinova_description")
+    moveit_config = (
+        MoveItConfigsBuilder("j2s6s300", package_name="j2s6s300_moveit_config")
+        .robot_description(
+            file_path=os.path.join(description_pkg, "urdf", "j2s6s300_standalone.xacro")
+        )
+        .robot_description_semantic(file_path="config/j2s6s300.srdf")
+        .trajectory_execution(file_path="config/moveit_controllers.yaml")
+        .planning_pipelines(pipelines=["ompl"])
+        .to_moveit_configs()
+    )
+    return generate_move_group_launch(moveit_config)

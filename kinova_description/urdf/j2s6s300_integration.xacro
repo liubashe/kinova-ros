@@ -16,7 +16,7 @@
     xmlns:xacro="http://www.ros.org/wiki/xacro" name="j2s6s300">
 
 
-    <xacro:include filename="$(find kinova_description)/urdf/j2s6s300.xacro"/>
+    <xacro:include filename="$(find-pkg-share kinova_description)/urdf/j2s6s300.xacro"/>
 
     <xacro:arg name="arm_root" default="base_link" />
     <xacro:property name="arm_root" value="$(arg arm_root)" />

@@ -1,0 +1,1 @@
+# Legacy MoveIt 1 IKFast plugin; use KDL in moveit_config kinematics.yaml instead.

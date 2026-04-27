@@ -1,29 +1,21 @@
 <?xml version="1.0"?>
-<package>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
   <name>kinova_control</name>
   <version>0.0.0</version>
-  <description>The kinova_control package</description>
-
+  <description>Helper scripts and controller YAML for Kinova (ROS 2).</description>
   <maintainer email="support@kinova.ca">Kinova Support</maintainer>
-
   <license>BSD</license>
 
-  <url type="website">https://github.com/Kinovarobotics/kinova-ros</url>
-  <url type="repository">https://github.com/Kinovarobotics/kinova-ros</url>
+  <buildtool_depend>ament_python</buildtool_depend>
 
-  <author email="davetcoleman@gmail.com">Dave Coleman</author>
-
-  <buildtool_depend>catkin</buildtool_depend>
-
-  <run_depend>controller_manager</run_depend>
-  <run_depend>joint_state_controller</run_depend>
-  <run_depend>robot_state_publisher</run_depend>
-
-  <run_depend>rqt_gui</run_depend>
-  <run_depend>effort_controllers</run_depend>
-
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
 
   <export>
+    <build_type>ament_python</build_type>
   </export>
-
 </package>

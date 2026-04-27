@@ -1,25 +1,14 @@
 /*
- * kinova_tf_updater.h
- *
- *  Created on: Apr 16, 2013
- *      Author: mdedonato
+ * kinova_tf_updater.h — ROS 2
  */
 
 #ifndef KINOVA_DRIVER_KINOVA_TF_UPDATER_H
 #define KINOVA_DRIVER_KINOVA_TF_UPDATER_H
 
-#include <time.h>
-
+#include <memory>
+#include <rclcpp/rclcpp.hpp>
+#include <kinova_msgs/msg/joint_angles.hpp>
 #include <kinova_driver/kinova_arm_kinematics.h>
-
-#include <ros/ros.h>
-#include <std_msgs/String.h>
-#include <tf/tf.h>
-#include <tf/transform_broadcaster.h>
-#include <tf/transform_listener.h>
-
-#include "kinova_msgs/JointAngles.h"
-
 
 namespace kinova
 {
@@ -27,18 +16,19 @@ namespace kinova
 class KinovaTFTree
 {
  public:
-    explicit KinovaTFTree(ros::NodeHandle nh, std::string& kinova_robotType);
+  explicit KinovaTFTree(const std::shared_ptr<rclcpp::Node>& node, std::string& kinova_robotType);
 
  private:
-    void jointAnglesMsgHandler(const kinova_msgs::JointAnglesConstPtr& joint_angles);
-    void calculatePostion(void);
-    void tfUpdateHandler(const ros::TimerEvent&);
+  void jointAnglesMsgHandler(const kinova_msgs::msg::JointAngles::SharedPtr joint_angles);
+  void calculatePostion(void);
+  void tfUpdateHandler();
 
-    kinova::KinovaKinematics kinematics_;
-    kinova_msgs::JointAngles current_angles_;
-    ros::Time last_angle_update_;
-    ros::Subscriber joint_angles_subscriber_;
-    ros::Timer tf_update_timer_;
+  std::shared_ptr<rclcpp::Node> node_;
+  kinova::KinovaKinematics kinematics_;
+  kinova_msgs::msg::JointAngles current_angles_;
+  rclcpp::Time last_angle_update_;
+  rclcpp::Subscription<kinova_msgs::msg::JointAngles>::SharedPtr joint_angles_subscriber_;
+  rclcpp::TimerBase::SharedPtr tf_update_timer_;
 };
 
 }  // namespace kinova

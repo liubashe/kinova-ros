@@ -1,51 +1,58 @@
 #ifndef GRIPPER_COMMAND_ACTION_SERVER_H
 #define GRIPPER_COMMAND_ACTION_SERVER_H
 
-#include <ros/ros.h>
-#include <actionlib/server/simple_action_server.h>
-#include <actionlib/client/simple_action_client.h>
-#include <control_msgs/GripperCommandAction.h>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 
-#include <kinova_msgs/SetFingersPositionAction.h>
-
+#include <rclcpp/rclcpp.hpp>
+#include <rclcpp_action/rclcpp_action.hpp>
+#include <control_msgs/action/gripper_command.hpp>
+#include <kinova_msgs/action/set_fingers_position.hpp>
+#include <kinova_msgs/msg/finger_position.hpp>
 
 namespace kinova
 {
-    class GripperCommandActionController
-    {
-        typedef actionlib::ActionServer<control_msgs::GripperCommandAction> GCAS;
-        typedef actionlib::ActionClient<kinova_msgs::SetFingersPositionAction> SFPAC;
 
-    public:
-        GripperCommandActionController(ros::NodeHandle &n, std::string &robot_name);
-        ~GripperCommandActionController();
+class GripperCommandActionController
+{
+  using GripperCommand = control_msgs::action::GripperCommand;
+  using SetFingersPosition = kinova_msgs::action::SetFingersPosition;
+  using GoalHandleGC = rclcpp_action::ServerGoalHandle<GripperCommand>;
 
+ public:
+  GripperCommandActionController(const rclcpp::Node::SharedPtr& node, std::string& robot_name);
+  ~GripperCommandActionController();
 
-    private:
-        ros::NodeHandle nh_;
-        boost::shared_ptr<GCAS> action_server_gripper_command_;
-        boost::shared_ptr<SFPAC> action_client_set_finger_;
+ private:
+  rclcpp::Node::SharedPtr node_;
+  rclcpp_action::Server<GripperCommand>::SharedPtr action_server_gripper_command_;
+  rclcpp_action::Client<SetFingersPosition>::SharedPtr action_client_set_finger_;
 
-        ros::Subscriber sub_fingers_state_;
+  rclcpp::Subscription<kinova_msgs::msg::FingerPosition>::SharedPtr sub_fingers_state_;
 
-        bool has_active_goal_;
-        GCAS::GoalHandle active_goal_;
-        kinova_msgs::FingerPositionConstPtr last_finger_state_;
+  std::mutex goal_mutex_;
+  bool has_active_goal_;
+  std::shared_ptr<GoalHandleGC> active_goal_;
+  kinova_msgs::msg::FingerPosition::SharedPtr last_finger_state_;
 
-        std::vector<std::string> gripper_joint_names_;
-        double gripper_command_goal_constraint_;
-        double gripper_joint_num_;
+  std::vector<std::string> gripper_joint_names_;
+  double gripper_command_goal_constraint_;
+  int gripper_joint_num_;
 
-        double finger_max_turn_ ; // maximum turn (KinovaFinger defalt unit) value
-        double finger_conv_ratio_; // finger value convert ratio defined in kinova_driver/kinova_arm
+  double finger_max_turn_;
+  double finger_conv_ratio_;
 
-        void goalCBFollow(GCAS::GoalHandle gh);
-        void cancelCBFollow(GCAS::GoalHandle gh);
-        void controllerStateCB(const kinova_msgs::FingerPositionConstPtr &msg);
+  rclcpp_action::GoalResponse handle_goal(
+    const rclcpp_action::GoalUUID& uuid,
+    std::shared_ptr<const GripperCommand::Goal> goal);
+  rclcpp_action::CancelResponse handle_cancel(const std::shared_ptr<GoalHandleGC> goal_handle);
+  void handle_accepted(const std::shared_ptr<GoalHandleGC> goal_handle);
 
-    };
-}
+  void controllerStateCB(const kinova_msgs::msg::FingerPosition::SharedPtr msg);
+};
 
+}  // namespace kinova
 
-
-#endif // GRIPPER_COMMAND_ACTION_SERVER_H
+#endif  // GRIPPER_COMMAND_ACTION_SERVER_H

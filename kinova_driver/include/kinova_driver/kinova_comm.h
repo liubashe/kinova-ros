@@ -47,6 +47,8 @@
 #define KINOVA_DRIVER_KINOVA_COMM_H
 
 #include <boost/thread/recursive_mutex.hpp>
+#include <memory>
+#include <rclcpp/rclcpp.hpp>
 
 #include <kinova/KinovaTypes.h>
 
@@ -60,11 +62,13 @@ namespace kinova
 class KinovaComm
 {
  public:
-    KinovaComm(const ros::NodeHandle& node_handle,
+    KinovaComm(const std::shared_ptr<rclcpp::Node>& node,
              boost::recursive_mutex& api_mutex,
              const bool is_movement_on_start,
              const std::string & kinova_robotType);
     ~KinovaComm();
+
+    rclcpp::Logger get_logger() const { return logger_; }
 
     // %Tag(general functions)
 
@@ -181,6 +185,7 @@ class KinovaComm
 
 
  private:
+    rclcpp::Logger logger_;
     boost::recursive_mutex& api_mutex_;
     kinova::KinovaAPI kinova_api_;
     bool is_software_stop_;

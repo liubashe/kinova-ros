@@ -1,52 +1,62 @@
 #ifndef JOINT_TRAJECTORY_ACTION_SERVER_H
 #define JOINT_TRAJECTORY_ACTION_SERVER_H
 
-#include <ros/ros.h>
-#include <actionlib/server/simple_action_server.h>
-#include <control_msgs/FollowJointTrajectoryAction.h>
-#include <trajectory_msgs/JointTrajectoryPoint.h>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 
+#include <rclcpp/rclcpp.hpp>
+#include <rclcpp_action/rclcpp_action.hpp>
+#include <control_msgs/action/follow_joint_trajectory.hpp>
+#include <control_msgs/msg/joint_trajectory_controller_state.hpp>
+#include <trajectory_msgs/msg/joint_trajectory.hpp>
 
 namespace kinova
 {
-    class JointTrajectoryActionController
-    {
-        typedef actionlib::ActionServer<control_msgs::FollowJointTrajectoryAction> FJTAS;
-        typedef std::vector<trajectory_msgs::JointTrajectoryPoint> JTPointVector;
 
-    public:
-        JointTrajectoryActionController(ros::NodeHandle &n, std::string &robot_name);
-        ~JointTrajectoryActionController();
+class JointTrajectoryActionController
+{
+  using FollowJointTrajectory = control_msgs::action::FollowJointTrajectory;
+  using GoalHandleFJT = rclcpp_action::ServerGoalHandle<FollowJointTrajectory>;
 
+ public:
+  JointTrajectoryActionController(const rclcpp::Node::SharedPtr& node, std::string& robot_name);
+  ~JointTrajectoryActionController();
 
-    private:
-        ros::NodeHandle nh_;
-        boost::shared_ptr<FJTAS> action_server_follow_;
+ private:
+  rclcpp::Node::SharedPtr node_;
+  rclcpp_action::Server<FollowJointTrajectory>::SharedPtr action_server_;
 
-        ros::Publisher pub_controller_command_;
-        ros::Subscriber sub_controller_state_;
-        ros::Timer watchdog_timer_;
+  rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr pub_controller_command_;
+  rclcpp::Subscription<control_msgs::msg::JointTrajectoryControllerState>::SharedPtr sub_controller_state_;
+  rclcpp::TimerBase::SharedPtr watchdog_timer_;
 
-        bool has_active_goal_;
-        bool first_fb_;
-        ros::Time start_time_;
-        FJTAS::GoalHandle active_goal_;
-        trajectory_msgs::JointTrajectory current_traj_;
-        control_msgs::FollowJointTrajectoryFeedbackConstPtr last_controller_state_;
+  std::mutex goal_mutex_;
+  std::shared_ptr<GoalHandleFJT> active_goal_;
+  bool has_active_goal_;
+  bool first_fb_;
+  rclcpp::Time start_time_;
+  trajectory_msgs::msg::JointTrajectory current_traj_;
+  control_msgs::msg::JointTrajectoryControllerState::SharedPtr last_controller_state_;
 
-        std::vector<std::string> joint_names_;
-        std::map<std::string,double> goal_constraints_;
-        std::map<std::string,double> trajectory_constraints_;
-        double goal_time_constraint_;
-        double stopped_velocity_tolerance_;
+  std::vector<std::string> joint_names_;
+  std::map<std::string, double> goal_constraints_;
+  std::map<std::string, double> trajectory_constraints_;
+  double goal_time_constraint_;
+  double stopped_velocity_tolerance_;
 
-        void goalCBFollow(FJTAS::GoalHandle gh);
-        void cancelCBFollow(FJTAS::GoalHandle gh);
-        void controllerStateCB(const control_msgs::FollowJointTrajectoryFeedbackConstPtr &msg);
-        void watchdog(const ros::TimerEvent &e);
+  rclcpp_action::GoalResponse handle_goal(
+    const rclcpp_action::GoalUUID& uuid,
+    std::shared_ptr<const FollowJointTrajectory::Goal> goal);
+  rclcpp_action::CancelResponse handle_cancel(const std::shared_ptr<GoalHandleFJT> goal_handle);
+  void handle_accepted(const std::shared_ptr<GoalHandleFJT> goal_handle);
 
-    };
-}
+  void controllerStateCB(const control_msgs::msg::JointTrajectoryControllerState::SharedPtr msg);
+  void watchdog();
+};
 
+}  // namespace kinova
 
-#endif // JOINT_TRAJECTORY_ACTION_SERVER_H
+#endif  // JOINT_TRAJECTORY_ACTION_SERVER_H
